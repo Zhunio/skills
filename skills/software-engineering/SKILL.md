@@ -1,6 +1,6 @@
 ---
 name: software-engineering
-description: 'Use for software design, implementation, refactoring, testing and review. Favor understandable domain code, cohesive modules, small interfaces and proportionate verification.'
+description: 'Use when designing, implementing, refactoring or reviewing code, or writing and updating tests. Apply workflow-first code, focused module boundaries, and tests with visible inputs, public operations and explicit expectations.'
 ---
 
 # Software engineering
