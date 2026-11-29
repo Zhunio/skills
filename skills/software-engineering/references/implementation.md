@@ -109,22 +109,62 @@ Email delivery can change without changing the checkout workflow.
 
 **Represent business concepts explicitly, then use their names consistently in code.**
 
-### Variables
+### Variables and properties
 
 **Without it:**
 
 ```ts
-const count = getCars();
+interface Pdf {
+  pages: readonly PdfPage[];
+  content: Uint8Array;
+}
+
+interface PdfRendered {
+  pages: readonly PdfPageRendered[];
+  content: Uint8Array;
+}
 ```
+
+What does `content` contain—PDF bytes or image bytes? Which kind of pages does
+`pages` contain?
 
 **With it:**
 
 ```ts
-const cars = getCars();
+interface Pdf {
+  pdfPages: readonly PdfPage[];
+  pdfBytes: Uint8Array;
+}
+
+interface PdfRendered {
+  pdfPagesRendered: readonly PdfPageRendered[];
+}
+
+interface PdfPageRendered {
+  pngBytes: Uint8Array;
+}
 ```
 
-Name the value you actually receive. `count` suggests a number; `cars` describes
-a collection.
+The rendered page owns its image bytes. The same vocabulary carries through
+local variables:
+
+```ts
+const pdfBytes = readFileSync(pdfPath);
+const pdf = Pdf.open(pdfPath);
+const pdfRendered = pdf.render();
+const pdfPagesRendered = pdfRendered.pdfPagesRendered;
+```
+
+These snippets illustrate naming, not a requirement to expose private bytes or
+read a file twice. `Pdf.open` belongs to a class implementation, omitted here.
+
+**Types distinguish concepts; names carry those distinctions through the code.**
+Name values by the domain concept and representation they contain. Apply that
+vocabulary consistently to properties, parameters and local variables—not merely
+`data`, `content` or `bytes`.
+
+**Review check:** do names distinguish the actual representations, such as PDF
+bytes, PNG bytes and extracted text?
 
 ### Functions
 
