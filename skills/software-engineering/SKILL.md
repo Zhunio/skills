@@ -5,7 +5,7 @@ description: 'Use for software design, implementation, refactoring and review. F
 
 # software-engineering
 
-Make code understandable without requiring the user to reconstruct its architecture.
+Make code explain its purpose and workflow from top to bottom. Use domain names, keep related details together, and hide plumbing without hiding intent. Judge abstractions by how much easier they make the code to understand—not by how many lines they remove.
 
 ## Why
 
