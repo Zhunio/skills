@@ -11,6 +11,11 @@ Keep the business example, public workflow and expected result visible together.
 Hide plumbing without hiding intent. Judge abstractions by how much easier they
 make the code to understand—not by how many lines they remove.
 
+Use blank lines to group related statements and separate changes in purpose.
+Use brace-wrapped, multiline `if` guards. See
+[visual grouping](references/implementation.md#visual-grouping) for examples
+that also apply to tests.
+
 ## Read the examples
 
 - Before designing, implementing or refactoring production code, read

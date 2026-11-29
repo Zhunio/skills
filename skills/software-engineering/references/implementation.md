@@ -3,6 +3,42 @@
 These generic examples illustrate design decisions, not mandatory syntax or
 complete runnable programs.
 
+## Visual grouping
+
+Blank lines express purpose boundaries, not decoration or a minimum line count.
+Keep related statements together; separate setup, guards, operations and outcomes
+when the purpose changes, rather than separating every statement.
+Use brace-wrapped, multiline `if` guards so the condition and its consequence
+remain easy to scan. A formatter can normalize syntax; choosing these semantic
+groups is the author's responsibility.
+
+### Without it
+
+```ts
+const path = realpathSync(file);
+if (extname(path) !== ".pdf") {
+  throw new Error("Expected a PDF");
+}
+const pdfBytes = readFileSync(path);
+return openDocument(pdfBytes);
+```
+
+### With it
+
+```ts
+const path = realpathSync(file);
+
+if (extname(path) !== ".pdf") {
+  throw new Error("Expected a PDF");
+}
+
+const pdfBytes = readFileSync(path);
+return openDocument(pdfBytes);
+```
+
+The blank lines distinguish resolving the source, guarding its format and
+opening its bytes. Reading and opening stay together because they share a purpose.
+
 ## Encapsulation
 
 **Keep state private. Expose operations that control how it changes.**

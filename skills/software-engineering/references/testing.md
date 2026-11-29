@@ -4,6 +4,17 @@ These fictional examples express preferences for readable acceptance and
 workflow tests. Use the application's actual public operations rather than
 inventing stages to imitate the examples.
 
+Apply [visual grouping](implementation.md#visual-grouping) to test setup,
+public operations, expectations and cleanup.
+
+## Test public behavior at its owner
+
+Exercise public operations and observable results. Exercise private helpers
+through those operations, keeping implementation refactors free to change them.
+Put detailed module assertions in the module's tests; coordinator workflow tests
+should verify coordination outcomes such as selection, ownership and order,
+rather than duplicate the module's mechanics.
+
 ## Show the workflow, not the plumbing
 
 **Keep business operations visible. Move technical mechanics behind those operations.**
