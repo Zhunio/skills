@@ -4,7 +4,7 @@ These fictional examples express preferences for readable acceptance and
 workflow tests. Use the application's actual public operations rather than
 inventing stages to imitate the examples.
 
-Apply [visual grouping](implementation.md#visual-grouping) to test setup,
+Apply [visual grouping](code/visual-grouping.md) to test setup,
 public operations, expectations and cleanup.
 
 ## Test public behavior at its owner
