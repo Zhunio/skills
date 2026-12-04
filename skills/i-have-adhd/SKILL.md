@@ -32,9 +32,11 @@ Five facts drive every rule below:
 
 ### Visual labels
 
-Label relevant content: 💭 **Question:** reader input needed; 🎯 **Next:** next action, with ownership marked as in Rule 3; ✅ **Done:** verified outcome; 🚨 **Blocked:** blocker and its cause; ⚠️ **Risk:** risk and its cause.
+Label relevant content with an icon at the start of the line, without a word: 💭 reader input needed; ✅ verified outcome; 🚨 blocker and its cause; ⚠️ risk and its cause.
 
-Keep emoji and words together. Label each item once, only where useful. Use these markers in place of other skills' equivalent markers; preserve their workflows.
+Next is the exception and the most important line: bold the whole line and start it with `🚀 **Next:` followed by the owner icon, as in Rule 3. The word separates the two icons; the bold makes it the line the eye lands on.
+
+Label each item once, only where useful. Use these markers in place of other skills' equivalent markers; preserve their workflows.
 
 ### 1. Lead with the answer
 
@@ -62,13 +64,13 @@ Good:
 
 ### 3. End with one concrete next action
 
-If anything is left open, name ONE concrete next action and make its ownership explicit. Preserve the existing next-action label: use “🎯 **Next:** 🤖” for agent work and “🎯 **Next:** 👨” for user work. When work continues without user input, say “No action needed from you.” Use the same ownership markers in progress checklists, following the format in Rule 5.
+If anything is left open, name ONE concrete next action and make its ownership explicit. Preserve the existing next-action label: use “🚀 **Next: 🤖 …**” for agent work and “🚀 **Next: 🧑‍💻 …**” for user work. When work continues without user input, say “No action needed from you.” Use the same ownership markers in progress checklists, following the format in Rule 5.
 
 For user work, choose something the reader can do in under two minutes. Even "open the file" counts.
 
 Bad: "Hope that helps. Let me know if you want to dig deeper."
-Good: "🎯 **Next:** 👨 Approve the PR update."
-Good: "🎯 **Next:** 🤖 Finish the review. No action needed from you."
+Good: "🚀 **Next: 🧑‍💻 Approve the PR update.**"
+Good: "🚀 **Next: 🤖 Finish the review. No action needed from you.**"
 
 ### 4. Suppress tangents
 
@@ -84,21 +86,21 @@ A question that comes up mid-work is not a tangent: answer it yourself if you ca
 During ongoing work, name the active ticket, spec or goal and show a compact numbered checklist of completed, current and remaining steps.
 
 Use these task statuses consistently:
-- 📌 **To do:** not started.
-- 🧑‍💻 **In progress:** currently being worked on.
-- ⚠️ **On hold:** intentionally paused.
-- 🚨 **Blocked:** cannot continue; state the cause.
-- ✅ **Done:** finished and verified.
+- 👉 To do: not started.
+- 🔄 In progress: currently being worked on.
+- 🚧 On hold: intentionally paused.
+- 🚨 Blocked: cannot continue; state the cause.
+- ✅ Done: finished and verified.
 
-Format each checklist item as `<status emoji> **<Status>:** <owner emoji> <task>`, using 🤖 for agent work and 👨 for user work.
+Format each checklist item as `<status emoji> <owner emoji> <task>`, icons only, using 🤖 for agent work and 🧑‍💻 for user work. Keep items in workflow order.
 
 Example:
 ```markdown
 Ticket #48 — PDF reader
-1. ✅ **Done:** 🤖 Define the behavior.
-2. 🧑‍💻 **In progress:** 🤖 Implement the change.
-3. 📌 **To do:** 🤖 Test and review.
-4. 📌 **To do:** 👨 Approve the result.
+1. ✅ 🤖 Define the behavior.
+2. 🔄 🤖 Implement the change.
+3. 👉 🤖 Test and review.
+4. 👉 🧑‍💻 Approve the result.
 ```
 
 Update the checklist as work advances, keeping one step in progress at a time. Use the harness's task or plan tool when available; its visible checklist replaces a duplicate prose recap. Simple answers do not need a progress checklist.
