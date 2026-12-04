@@ -1,193 +1,234 @@
-# Testing examples
+# Testing
 
-These fictional examples express preferences for readable acceptance and
-workflow tests. Use the application's actual public operations rather than
-inventing stages to imitate the examples.
-
-Apply [visual grouping](code/visual-grouping.md) to test setup,
-public operations, expectations and cleanup.
+Test what a caller sees: give a concrete input to the real public operation and
+check an explicit expected result. A reader should see the example, the
+workflow and what correct means without opening another file. Keep plumbing
+out of the test and keep the behavior in it. Each test should protect something
+the others don't.
 
 ## Test public behavior at its owner
 
-Exercise public operations and observable results. Exercise private helpers
-through those operations, keeping implementation refactors free to change them.
-Put detailed module assertions in the module's tests; coordinator workflow tests
-should verify coordination outcomes such as selection, ownership and order,
-rather than duplicate the module's mechanics.
+Call the public operation callers use. A refactor that keeps the contract must
+not break the test.
+
+### Without it
+
+```ts
+it("should find an order written as 'SO 196318'", async () => {
+  const database = { query: mock.fn(async () => [{ order_id: "SO196318" }]) };
+  const orders = new Orders(database);
+
+  const order = await orders.find("SO 196318");
+
+  assert.deepEqual(database.query.mock.calls[0].arguments, [
+    "SELECT * FROM orders WHERE order_id = ?",
+    ["SO196318"],
+  ]);
+  assert.equal(order.orderId, "SO196318");
+});
+```
+
+The test copies `find`'s implementation: the SQL, the column name and the
+normalized parameter. Rewriting the query breaks it, and the mock returns the
+order no matter what was asked.
+
+### With it
+
+```ts
+it("should find an order written as 'SO 196318'", async () => {
+  const orders = createOrders([{ orderId: "SO196318" }]);
+
+  const order = await orders.find("SO 196318");
+
+  assert.equal(order.orderId, "SO196318");
+});
+```
+
+The test proves what callers rely on: the order is found however it is written.
+How `find` queries and normalizes can change freely.
 
 ## Show the workflow, not the plumbing
 
-**Keep business operations visible. Move technical mechanics behind those operations.**
+Keep infrastructure out of the test so the workflow is easy to see. When a
+module owns its setup, the test just creates it.
 
 ### Without it
 
 ```ts
 it("should total two notebooks", async () => {
-  const rows = await database.query(
-    "SELECT * FROM cart_items WHERE cart_id = ?",
-    [cartId],
-  );
+  const directory = await mkdtemp(join(tmpdir(), "shop-"));
+  const database = new DatabaseSync(join(directory, "shop.sqlite3"));
+  database.exec(readFileSync("schema.sql", "utf8"));
+  const shop = new Shop({ database });
 
-  const items = rows.map((row) => ({
-    productId: row.product_id,
-    quantity: Number(row.quantity),
-    unitPriceCents: Number(row.unit_price_cents),
-  }));
-
-  const subtotalCents = items.reduce(
-    (total, item) => total + item.quantity * item.unitPriceCents,
-    0,
-  );
-
-  const id = crypto.randomUUID();
-  await database.insert("orders", { id, subtotalCents });
-  const order = await database.find("orders", id);
+  const cartId = await shop.carts.create({
+    items: [{ productId: "notebook", quantity: 2, unitPriceCents: 500 }],
+  });
+  const order = await shop.checkout.placeOrder(cartId);
 
   assert.equal(order.subtotalCents, 1000);
+
+  database.close();
+  await rm(directory, { recursive: true });
 });
 ```
 
-The test is crowded with SQL, field conversion, arithmetic and ID generation.
-It also assembles the behavior itself instead of exercising the application's
-checkout workflow.
+Half the test is setup and teardown that `Shop` should own. If the assertion
+fails, cleanup never runs.
 
 ### With it
 
 ```ts
 it("should total two notebooks", async (t) => {
-  const shop = await createTestShop();
+  const shop = new Shop({ inMemory: true });
   t.after(() => shop.close());
 
   const cartId = await shop.carts.create({
-    items: [
-      { productId: "notebook", quantity: 2, unitPriceCents: 500 },
-    ],
+    items: [{ productId: "notebook", quantity: 2, unitPriceCents: 500 }],
   });
-
-  const cart = await shop.checkout.loadCart(cartId);
-  const pricedCart = shop.checkout.priceCart(cart);
-  const order = await shop.checkout.placeOrder(pricedCart);
+  const order = await shop.checkout.placeOrder(cartId);
 
   assert.equal(order.subtotalCents, 1000);
 });
 ```
 
-### Why it matters
+`Shop` owns its database, so the test reads input → workflow → result.
+`t.after` registers cleanup so it runs even when the test fails. Hard-to-set-up
+tests usually mean the module asks callers for what it should own.
 
-The test shows **the example → the public workflow → the expected result**.
+## Make expectations easy to read
 
-Technical details still exist inside the implementation. They no longer crowd
-the test or force it to reconstruct the application.
-
-`createTestShop()` may hide isolated infrastructure setup. The test still owns
-its input, scenario, expectations and cleanup registration.
-
-**Hide plumbing—not everything inside `runScenario("two-notebooks")`.**
-
-## Keep expectations visible
-
-**State what correct means directly in the test.**
+Write the expected result so a reader sees the answer at a glance.
 
 ### Without it
 
 ```ts
-assertOrderMatchesExpected(order, expectedOrder);
+for (const order of orders) {
+  const flags = order.flags.split(";");
+
+  if (order.subtotalCents >= 5000) {
+    assert.ok(flags.includes("FREE_SHIPPING"));
+  } else {
+    assert.ok(!flags.includes("FREE_SHIPPING"));
+  }
+
+  assert.ok(flags.includes("PAID"));
+}
 ```
 
-The reader must find the expected data and open the helper to understand the
-assertion.
-
-### With it
-
-```ts
-assert.equal(order.subtotalCents, 1000);
-assert.equal(order.status, "placed");
-```
-
-### Why it matters
-
-The expected behavior is visible: **the subtotal is 1000 cents and the order is
-placed.**
-
-Helpers may hide setup mechanics. They should not hide the business expectation.
-
-## Compare only relevant fields
-
-**Select the actual fields you care about, then compare them with explicit expectations.**
-
-### Without it
-
-```ts
-assert.deepEqual(order.items, expectedItems);
-```
-
-It is unclear which fields matter, and the expected values live elsewhere.
+To learn what each order should look like, the reader has to run the loop, the
+split and the branch in their head.
 
 ### With it
 
 ```ts
 assert.deepEqual(
-  order.items.map((item) => ({
-    productId: item.productId,
-    quantity: item.quantity,
-  })),
+  orders.map(({ orderId, flags }) => ({ orderId, flags })),
   [
-    { productId: "notebook", quantity: 2 },
-    { productId: "pen", quantity: 1 },
+    { orderId: "SO1", flags: "PAID" },
+    { orderId: "SO2", flags: "PAID;FREE_SHIPPING" },
   ],
 );
 ```
 
-### Why it matters
+One row per order, with the answer written out.
 
-The test visibly checks **which products were ordered and their quantities**,
-without depending on unrelated fields such as timestamps or internal IDs.
+## Check what happened, not that something was called
 
-Missing or extra items also fail the comparison.
-
-Normalize ordering when it is irrelevant. Preserve it when order is part of the
-behavior under test.
-
-## Make the suite structure visible
-
-**Declare each behavior explicitly so readers can scan the suite.**
+Assert on the result a caller would see, not on which functions ran.
 
 ### Without it
 
 ```ts
-for (const example of cases) {
-  it(example.name, () => runScenario(example));
-}
+it("should send an email", async () => {
+  mock.method(emailService.transporter, "sendMail", async () => ({}));
+  mock.method(emailService, "appendEmailToSentFolder", async () => {});
+
+  const sentMailInfo = await emailService.sendEmail({
+    to: "john@live.com",
+    subject: "Q1 tax report",
+    html: "<p>Report attached</p>",
+  });
+
+  assert.deepEqual(sentMailInfo, {});
+});
 ```
 
-The reader must find the case table and scenario runner to discover what is
-tested.
+Both private steps are mocked, and the test checks that it got back the mock's
+own `{}`. It passes no matter what the email says or where it goes.
 
 ### With it
 
 ```ts
-describe("free shipping", () => {
-  it("should charge shipping below the threshold", async () => {
-    // Setup → public workflow → explicit expectation.
+it("should send an email", async () => {
+  const emailService = new EmailService({ transport: { jsonTransport: true } });
+
+  const sent = await emailService.sendEmail({
+    to: "john@live.com",
+    subject: "Q1 tax report",
+    html: "<p>Report attached</p>",
   });
 
-  it("should waive shipping at the threshold", async () => {
-    // Setup → public workflow → explicit expectation.
+  const message = JSON.parse(sent.message);
+  assert.equal(message.to[0].address, "john@live.com");
+  assert.equal(message.subject, "Q1 tax report");
+});
+```
+
+Nodemailer's JSON transport builds the real message without sending it, so the
+test checks who it goes to and what it says.
+
+## Name each behavior as its own test
+
+Give each behavior its own test, named for what it proves.
+
+### Without it
+
+```ts
+const cases = [
+  { name: "case 1", quarter: 1, year: 1996, exists: false },
+  { name: "case 2", quarter: 1, year: 1996, exists: true },
+];
+
+for (const { name, quarter, year, exists } of cases) {
+  it(name, async () => {
+    if (exists) {
+      await taxReports.create({ quarter, year });
+    }
+
+    const result = await taxReports.create({ quarter, year });
+
+    exists ? assert.equal(result.message, "Duplicate tax report") : assert.ok(result.id);
+  });
+}
+```
+
+"case 1" and "case 2" say nothing, and one body serves two behaviors through a
+flag.
+
+### With it
+
+```ts
+it("should create a tax report", async () => {
+  const report = await taxReports.create({ quarter: 1, year: 1996 });
+
+  assert.equal(report.fiscalYear, 1996);
+});
+
+it("should reject a duplicate tax report", async () => {
+  await taxReports.create({ quarter: 2, year: 1996 });
+
+  await assert.rejects(taxReports.create({ quarter: 2, year: 1996 }), {
+    message: "Duplicate tax report",
   });
 });
 ```
 
-### Why it matters
+The names list the behaviors, and each body shows only its own workflow.
 
-The suite names its behaviors directly.
+## Claim only what the test checks
 
-This preference applies to these workflow tests. Parameterized tests can still
-be useful when a table makes a pure calculation or compatibility matrix easier
-to understand.
-
-## Match the claim to the evidence
-
-**Checking one warehouse does not establish stock across all warehouses.**
+Name the test for the evidence it actually checks.
 
 ### Without it
 
@@ -199,8 +240,7 @@ it("should confirm notebooks are sold out everywhere", async () => {
 });
 ```
 
-**The test claims “everywhere,” but only checks the north warehouse.** Another
-warehouse could still have notebooks.
+The name says "everywhere"; the test checks one warehouse.
 
 ### With it
 
@@ -212,19 +252,14 @@ it("should confirm the north warehouse has no notebooks", async () => {
 });
 ```
 
-### Why it matters
-
-The claim matches the evidence actually checked. Test broader conclusions in the
-module that receives the broader evidence.
+Test a broader claim in the module that has the broader evidence.
 
 ## Give each case a reason to exist
 
-**Add a case when it protects a different behavior—not just another example of
-the same behavior.**
+Add a case only when it protects a behavior the others don't. Free shipping
+starts at 5000 cents.
 
 ### Without it
-
-For free shipping starting at 5000 cents:
 
 ```ts
 it("should charge shipping for a 1000-cent cart", ...);
@@ -232,8 +267,7 @@ it("should charge shipping for a 2000-cent cart", ...);
 it("should charge shipping for a 3000-cent cart", ...);
 ```
 
-All three cover ordinary purchases below the threshold. None checks where the
-rule changes.
+Three cases, one behavior. None checks where the rule changes.
 
 ### With it
 
@@ -242,13 +276,80 @@ it("should charge shipping for a 4999-cent cart", ...);
 it("should waive shipping for a 5000-cent cart", ...);
 ```
 
-### Why it matters
+Both sides of the boundary. Writing `>` instead of `>=` fails the second test.
+Repeated samples are fine when the stated purpose is measuring AI accuracy.
 
-These cases protect both sides of the boundary. An incorrect `>` instead of
-`>=` would fail the second test.
+## Write tests in passes
 
-Additional examples earn their place by covering another rule, meaningful
-variation or actual regression—not merely reaching a case count.
+Write each test in full first. Extract a helper, or later a class, only after
+the same setup repeats and extracting it makes the tests easier to read.
 
-Repeated samples can also serve statistical or AI accuracy evaluation when that
-purpose is explicit.
+### Without it
+
+```ts
+class CheckoutScenario {
+  #shop = new Shop({ inMemory: true });
+  #items: Item[] = [];
+
+  withNotebooks(quantity: number) {
+    this.#items.push({ productId: "notebook", quantity, unitPriceCents: 500 });
+    return this;
+  }
+
+  async expectSubtotal(cents: number) {
+    const cartId = await this.#shop.carts.create({ items: this.#items });
+    const order = await this.#shop.checkout.placeOrder(cartId);
+    assert.equal(order.subtotalCents, cents);
+    this.#shop.close();
+  }
+}
+
+it("should total two notebooks", () =>
+  new CheckoutScenario().withNotebooks(2).expectSubtotal(1000));
+```
+
+A test framework was built for one test. The workflow, the expectation and the
+cleanup are hidden inside it.
+
+### With it
+
+```ts
+it("should total two notebooks", async (t) => {
+  const shop = new Shop({ inMemory: true });
+  t.after(() => shop.close());
+
+  const cartId = await shop.carts.create({
+    items: [{ productId: "notebook", quantity: 2, unitPriceCents: 500 }],
+  });
+  const order = await shop.checkout.placeOrder(cartId);
+
+  assert.equal(order.subtotalCents, 1000);
+});
+```
+
+A plain test. When several tests repeat the same setup, extract that part, and
+keep the workflow and expectation in each test.
+
+## Bug fixes: reproduce, then fold in
+
+Write a test that fails for the bug, then fix it. If a workflow test can cover
+the case, move the protection there and delete the focused test.
+
+### Without it
+
+```ts
+it("should price a cart with a coupon", ...);
+it("regression #42: coupon applied twice", ...);
+it("regression #57: coupon on empty cart", ...);
+```
+
+One test per past bug, most repeating the workflow test.
+
+### With it
+
+```ts
+it("should price a cart with a coupon", ...);         // its input now exposes #42
+it("should reject a coupon on an empty cart", ...);   // kept: no workflow test reaches it
+```
+
+Keep a separate regression test only when the workflow cannot reach the case.
