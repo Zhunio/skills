@@ -86,7 +86,7 @@ A question that comes up mid-work is not a tangent: answer it yourself if you ca
 During ongoing work, name the active ticket, spec or goal and show a compact numbered checklist of completed, current and remaining steps.
 
 Use these task statuses consistently:
-- 📌 To do: not started.
+- 🎯 To do: not started.
 - 🔄 In progress: currently being worked on.
 - ✋ On hold: intentionally paused.
 - 🚨 Blocked: cannot continue; state the cause.
@@ -99,8 +99,8 @@ Example:
 Ticket #48 — PDF reader
 1. ✅ 🤖 Define the behavior.
 2. 🔄 🤖 Implement the change.
-3. 📌 🤖 Test and review.
-4. 📌 🧑‍💻 Approve the result.
+3. 🎯 🤖 Test and review.
+4. 🎯 🧑‍💻 Approve the result.
 ```
 
 Update the checklist as work advances, keeping one step in progress at a time. Use the harness's task or plan tool when available; its visible checklist replaces a duplicate prose recap. Simple answers do not need a progress checklist.
