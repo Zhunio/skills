@@ -8,8 +8,12 @@ disable-model-invocation: true
 
 ## Check
 
-- Scan all unread chats, including muted chats and every results page.
-- Read unread messages on all networks.
+- Discover required tools together; reuse when available.
+- In one execution: verify read-only access, list all unread chats,
+  and fetch unread messages concurrently across chats.
+- Include every network, muted chats, and all results pages.
+- Return compact message content, not just counts.
+- Skip redundant lookups; flag incomplete scans.
 
 ## Rules
 
