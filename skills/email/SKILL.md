@@ -16,10 +16,20 @@ disable-model-invocation: true
 
 ## Workflow
 
-1. Discover accounts/mailboxes concurrently; unread metadata: shared pool of 8 requests, pages of 100.
-2. Deduplicate by account and Message-ID; keep mailbox-specific IDs for actions.
-3. Fetch full bodies selected by the overview rules, including in Junk/Spam; preserve the bulk-alert exception. ≤10 emails/request, 4 concurrent globally; mark_as_read=false.
-4. Summarize once collected. Retry failures only; report gaps. Time collection separately from summarization.
+1. Discover required tools together; list and verify accounts once.
+   Discover folders concurrently and start searches as each
+   account’s folders become available.
+2. Fetch fresh unread metadata across all folders/pages:
+   100 emails per page, 16 requests concurrent globally.
+3. Deduplicate by account and Message-ID; retain mailbox-specific
+   IDs and prefer specific labels over Inbox in the overview.
+4. Read required bodies as metadata arrives, following Check rules:
+   ≤10 emails/request, 4 requests concurrent globally,
+   mark_as_read=false. Fetch each unique body once; page truncations.
+   Defer bulk-alert decisions until deduplicated counts are complete.
+5. Keep intermediate results compact. Await all required requests,
+   retry failures only, and report gaps. Measure collection separately
+   from summary preparation; never add overlapping phase durations.
 
 ## Rules
 
